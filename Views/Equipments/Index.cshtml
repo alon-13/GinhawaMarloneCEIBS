@@ -90,7 +90,7 @@
                 @Html.DisplayFor(modelItem => item.DateAcquired)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.IsOperational)
+                <span class="badge @(item.IsOperational ? "bg-success" : "bg-danger")">@(item.IsOperational ? "Operational" : "Under Repair")</span>
             </td>
             <td>
                 <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
