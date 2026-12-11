@@ -61,14 +61,30 @@ namespace InventoryMvcApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Id,BorrowerId,EquipmentId,Quantity,BorrowDate,IsReturned")] BorrowRecord borrowRecord)
         {
+            var equipment = await _context.Equipments.FindAsync(borrowRecord.EquipmentId);
+            if (equipment == null)
+            {
+                ModelState.AddModelError("EquipmentId", "Selected equipment does not exist.");
+            }
+            else if (!equipment.IsOperational)
+            {
+                ModelState.AddModelError(string.Empty, "Cannot borrow: this equipment is under repair (not operational).");
+            }
+            else if (equipment.AvailableStock < borrowRecord.Quantity)
+            {
+                ModelState.AddModelError(string.Empty, $"Cannot borrow: only {equipment.AvailableStock} unit(s) available, but {borrowRecord.Quantity} requested.");
+            }
+
             if (ModelState.IsValid)
             {
+                equipment!.AvailableStock -= borrowRecord.Quantity;
+                borrowRecord.IsReturned = false;
                 _context.Add(borrowRecord);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
             ViewData["BorrowerId"] = new SelectList(_context.Borrowers, "Id", "FullName", borrowRecord.BorrowerId);
-            ViewData["EquipmentId"] = new SelectList(_context.Equipments, "Id", "AssetTag", borrowRecord.EquipmentId);
+            ViewData["EquipmentId"] = new SelectList(_context.Equipments, "Id", "ItemName", borrowRecord.EquipmentId);
             return View(borrowRecord);
         }
 
@@ -159,6 +175,27 @@ namespace InventoryMvcApp.Controllers
             }
 
             await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Return(int id)
+        {
+            var record = await _context.BorrowRecords
+                .Include(r => r.Equipment)
+                .FirstOrDefaultAsync(r => r.Id == id);
+            if (record == null) return NotFound();
+
+            if (!record.IsReturned)
+            {
+                record.IsReturned = true;
+                if (record.Equipment != null)
+                {
+                    record.Equipment.AvailableStock += record.Quantity;
+                }
+                await _context.SaveChangesAsync();
+            }
             return RedirectToAction(nameof(Index));
         }
 

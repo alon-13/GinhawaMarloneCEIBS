@@ -46,12 +46,18 @@
                 @Html.DisplayFor(modelItem => item.BorrowDate)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.IsReturned)
+                <span class="badge @(item.IsReturned ? "bg-success" : "bg-warning text-dark")">@(item.IsReturned ? "Returned" : "Borrowed")</span>
             </td>
             <td>
                 <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
                 <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
                 <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                @if (!item.IsReturned)
+                {
+                    <form asp-action="Return" asp-route-id="@item.Id" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-success ms-2">Return</button>
+                    </form>
+                }
             </td>
         </tr>
 }
