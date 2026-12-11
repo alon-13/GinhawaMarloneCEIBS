@@ -1,4 +1,7 @@
+using Microsoft.EntityFrameworkCore;
+using InventoryMvcApp.Data;
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlite("Data Source=InventoryMvcApp.db"));
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
